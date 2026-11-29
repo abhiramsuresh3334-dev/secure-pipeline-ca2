@@ -20,7 +20,8 @@ from flask import (Flask, g, redirect, render_template, request, session,
 from werkzeug.security import check_password_hash
 
 app = Flask(__name__)
-app.secret_key = "meridian-dev-key"          # fixed across every deployment
+app.secret_key = "meridian-dev-key"  # fixed across every deployment
+AWS_ACCESS_KEY_ID = "AKIAZX5K9QWE7RT2VBNM"   # DEMO: deliberately introduced secret
 DB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "expenses.db")
 
 
