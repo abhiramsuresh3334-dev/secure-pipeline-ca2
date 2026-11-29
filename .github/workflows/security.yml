@@ -1,0 +1,37 @@
+name: Security Pipeline
+
+on: [push, pull_request]
+
+jobs:
+  security-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install the security tools
+        run: pip install bandit pip-audit
+
+      # ---------- SAST: static analysis of MY own code ----------
+      - name: SAST (Bandit) full report - warning only
+        run: bandit -r . --exclude ./.github || true
+
+      - name: SAST (Bandit) gate - fail the build on MEDIUM or higher
+        run: bandit -r . --exclude ./.github --severity-level medium
+
+      # ---------- SCA: known CVEs in MY dependencies ----------
+      - name: Dependency scan (pip-audit)
+        if: always()
+        run: pip-audit -r requirements.txt
+
+      # ---------- Secret detection ----------
+      - name: Secret detection (Gitleaks)
+        if: always()
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
