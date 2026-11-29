@@ -17,14 +17,17 @@ jobs:
       - name: Install the security tools
         run: pip install bandit pip-audit
 
-      # ---------- SAST: static analysis of MY own code ----------
+      - name: Install the application dependencies
+        run: pip install -r requirements.txt
+
+      # ---------- SAST ----------
       - name: SAST (Bandit) full report - warning only
         run: bandit -r . --exclude ./.github || true
 
       - name: SAST (Bandit) gate - fail the build on MEDIUM or higher
         run: bandit -r . --exclude ./.github --severity-level medium
 
-      # ---------- SCA: known CVEs in MY dependencies ----------
+      # ---------- SCA ----------
       - name: Dependency scan (pip-audit)
         if: always()
         run: pip-audit -r requirements.txt
@@ -35,3 +38,17 @@ jobs:
         uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # ---------- Seed DB so the custom tests can run ----------
+      - name: Seed the application database
+        if: always()
+        run: python seed.py
+
+      # ---------- Custom scripted tests (flaws scanners miss) ----------
+      - name: Custom test - broken access control (/export)
+        if: always()
+        run: python test_access_control.py
+
+      - name: Custom test - secret exposure (/debug/config)
+        if: always()
+        run: python test_debug_exposure.py
